@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modular Logic Gate Simulator</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .simulator {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.1);
+            max-width: 900px;
+            width: calc(100% + 40px);
+            min-width: 300px;
+            height: 310px;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.2);
+            margin: 40px auto;
+        }
+
+        .title {
+            text-align: center;
+            margin-bottom: 40px;
+            color: #2c3e50;
+            font-size: 28px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: -0.5px;
+        }
+
+        .switch {
+            width: 60px;
+            height: 60px;
+            background: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border: 3px solid #000000;
+            font-weight: bold;
+            font-size: 20px;
+            position: absolute;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 1;
+        }
+
+        .inner-square {
+            width: 30px;
+            height: 30px;
+            border: 2px solid #000000;
+            background: #ffffff;
+            transition: background 0.2s ease;
+        }
+
+        .inner-square.active {
+            background: #ff0000;
+        }
+
+        .output-circle {
+            border-radius: 25px;
+        }
+
+        .gate {
+            position: absolute;
+            left: calc(50%);
+            top: 150px;
+            width: 120px;
+            height: 160px;
+            background: white;
+            color: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 36px;
+            border: 2px solid #000000;
+            box-shadow: 0 8px 25px rgba(52, 73, 94, 0.3);
+            z-index: 2;
+            transform: translateX(-50%);
+        }
+
+        .output {
+            right: 20px;
+            top: 200px;
+            z-index: 1;
+        }
+
+        .input1 {
+            left: 20px;
+            top: 140px;
+            z-index: 1;
+        }
+
+        .input2 {
+            left: 20px;
+            top: 260px;
+            z-index: 1;
+        }
+
+        .wire {
+            position: absolute;
+            background: black;
+            border-radius: 1px;
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+            z-index: 0;
+        }
+
+        .wire.horizontal {
+            height: 2px;
+        }
+
+        .wire.active {
+            background: linear-gradient(90deg, #e74c3c, #e12410);
+            box-shadow: 0 2px 8px rgba(231, 76, 60, 0.4);
+            animation: pulse 1.5s infinite;
+        }
+
+        .main-title {
+            text-align: center;
+            color: white;
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        .sub-title {
+            text-align: center;
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Inversion circle for NOT gate */
+        .inversion-circle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #000000;
+            border-radius: 50%;
+            background: white;
+            z-index: 3;
+        }
+
+        .input-label {
+            position: absolute;
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            z-index: 1;
+        }
+
+        .input1-label {
+            left: 20px;
+            top: 95px;
+            height: 60px;
+        }
+
+        .input2-label {
+            left: 20px;
+            top: 215px;
+            height: 60px;
+        }
+
+        .output-label {
+            right: 20px;
+            top: 155px;
+            height: 60px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="main-title">Logische Schaltungen mit einem Gatter</div>
+<div class="sub-title">Logische Schaltungen verarbeiten binäre Eingangssignale (0/1) in binäre Ausgangssignale (0/1).</div>
+
+<div id="simulators-container"></div>
+
+<script>
+    class LogicGateSimulator {
+        constructor(containerId, gateType, title) {
+            this.containerId = containerId;
+            this.gateType = gateType.toUpperCase();
+            this.title = title;
+            this.uniqueId = Math.random().toString(36).substr(2, 9);
+            this.input1State = false;
+            this.input2State = false;
+            this.isSingleInput = this.gateType === 'NOT';
+
+            this.create();
+            this.bindEvents();
+            this.updateGate();
+        }
+
+        create() {
+            const container = document.getElementById(this.containerId);
+            const simulatorDiv = document.createElement('div');
+            simulatorDiv.className = 'simulator';
+            simulatorDiv.innerHTML = this.getHTML();
+            container.appendChild(simulatorDiv);
+        }
+
+        getHTML() {
+            const gateSymbol = this.getGateSymbol();
+            const input2Style = this.isSingleInput ? 'style="display: none;"' : '';
+            const input1Top = this.isSingleInput ? 'top: 200px;' : '';
+            const inputLabel1Top = this.isSingleInput ? 'left: 30px; top: 155px;' : '';
+
+            // Add inversion circle for NOT gate
+            const inversionCircle = this.gateType === 'NOT' ?
+                `<div id="inversionCircle_${this.uniqueId}" class="inversion-circle"></div>` : '';
+
+            return `
+                    <div class="title">${this.title}</div>
+                    <div class="input-label input1-label" style="${inputLabel1Top}">Eingangssignal ${this.isSingleInput ? '' : '  S₁'}</div>
+                    <div id="input1_${this.uniqueId}" class="switch input1 off" style="${input1Top}">
+                        <div class="inner-square" id="innerSquare1_${this.uniqueId}"></div>
+                    </div>
+                    <div class="input-label input2-label" ${input2Style}>Eingangssignal S₂</div>
+                    <div id="input2_${this.uniqueId}" class="switch input2 off" ${input2Style}>
+                        <div class="inner-square" id="innerSquare2_${this.uniqueId}"></div>
+                    </div>
+                    <div id="gate_${this.uniqueId}" class="gate">${gateSymbol}</div>
+                    ${inversionCircle}
+                    <div id="output_${this.uniqueId}" class="switch output off">
+                        <div class="inner-square output-circle" id="innerSquare3_${this.uniqueId}"></div>
+                    </div>
+                    <div class="input-label output-label">Ausgangssignal A</div>
+                    <div id="wire1_${this.uniqueId}" class="wire horizontal"></div>
+                    <div id="wire2_${this.uniqueId}" class="wire horizontal" ${input2Style}></div>
+                    <div id="wire3_${this.uniqueId}" class="wire horizontal"></div>
+                `;
+        }
+
+        getGateSymbol() {
+            const symbols = {
+                'AND': '&',
+                'OR': '≥1',
+                'XOR': '=1',
+                'NAND': '&̄',
+                'NOR': '≥1̄',
+                'NOT': '1'
+            };
+            return symbols[this.gateType];
+        }
+
+        bindEvents() {
+            const input1 = document.getElementById(`input1_${this.uniqueId}`);
+            const input2 = document.getElementById(`input2_${this.uniqueId}`);
+
+            input1.addEventListener('click', () => {
+                this.input1State = !this.input1State;
+                const innerSquare1 = document.getElementById(`innerSquare1_${this.uniqueId}`);
+                innerSquare1.classList.toggle('active');
+                this.updateGate();
+            });
+
+            if (!this.isSingleInput) {
+                input2.addEventListener('click', () => {
+                    this.input2State = !this.input2State;
+                    const innerSquare2 = document.getElementById(`innerSquare2_${this.uniqueId}`);
+                    innerSquare2.classList.toggle('active');
+                    this.updateGate();
+                });
+            }
+
+            // Setup wires and inversion circle after elements are created
+            setTimeout(() => {
+                this.setupWires();
+                this.setupInversionCircle();
+            }, 0);
+
+            // Add resize listener to recalculate wires on window resize
+            window.addEventListener('resize', () => {
+                setTimeout(() => {
+                    this.setupWires();
+                    this.setupInversionCircle();
+                }, 100);
+            });
+        }
+
+        updateGate() {
+            const output = this.calculateOutput();
+
+            // Update input 1 wires
+            const wire1 = document.getElementById(`wire1_${this.uniqueId}`);
+
+            wire1.className = `wire horizontal ${this.input1State ? 'active' : ''}`;
+
+            // Update input 2 wires (if not single input)
+            if (!this.isSingleInput) {
+                const wire2 = document.getElementById(`wire2_${this.uniqueId}`);
+
+                wire2.className = `wire horizontal ${this.input2State ? 'active' : ''}`;
+            }
+
+            // Update output wire
+            const wire3 = document.getElementById(`wire3_${this.uniqueId}`);
+            wire3.className = `wire horizontal ${output ? 'active' : ''}`;
+
+            const innerSquare3 = document.getElementById(`innerSquare3_${this.uniqueId}`);
+            if (output) {
+                innerSquare3.classList.add('active');
+            } else {
+                innerSquare3.classList.remove('active');
+            }
+        }
+
+        calculateOutput() {
+            switch(this.gateType) {
+                case 'AND':
+                    return this.input1State && this.input2State;
+                case 'OR':
+                    return this.input1State || this.input2State;
+                case 'XOR':
+                    return this.input1State !== this.input2State;
+                case 'NAND':
+                    return !(this.input1State && this.input2State);
+                case 'NOR':
+                    return !(this.input1State || this.input2State);
+                case 'NOT':
+                    return !this.input1State;
+                default:
+                    return this.input1State && this.input2State;
+            }
+        }
+
+        setupWires() {
+            const input1 = document.getElementById(`input1_${this.uniqueId}`);
+            const input2 = document.getElementById(`input2_${this.uniqueId}`);
+            const gate = document.getElementById(`gate_${this.uniqueId}`);
+            const output = document.getElementById(`output_${this.uniqueId}`);
+
+            // Setup input1 L-shaped wire
+            this.createStraightWire(input1, gate, `wire1_${this.uniqueId}`, 'input');
+
+            // Setup input2 L-shaped wire (if not single input)
+            if (!this.isSingleInput) {
+                this.createStraightWire(input2, gate, `wire2_${this.uniqueId}`, 'input');
+            }
+
+            // Setup output straight horizontal wire
+            this.createStraightWire(output, gate, `wire3_${this.uniqueId}`, 'output');
+        }
+
+        setupInversionCircle() {
+            if (this.gateType === 'NOT') {
+                const gate = document.getElementById(`gate_${this.uniqueId}`);
+                const inversionCircle = document.getElementById(`inversionCircle_${this.uniqueId}`);
+
+                if (gate && inversionCircle) {
+                    const gateRect = gate.getBoundingClientRect();
+                    const container = gate.closest('.simulator');
+                    const containerRect = container.getBoundingClientRect();
+
+                    // Convert to relative positions within the container
+                    const gateLeft = gateRect.left - containerRect.left;
+                    const gateTop = gateRect.top - containerRect.top;
+
+                    // Position the circle at the right edge of the gate, centered vertically
+                    const circleLeft = gateLeft + gateRect.width - 1; // -1 to overlap slightly
+                    const circleTop = gateTop + (gateRect.height / 2) - 8; // -8 to center the 16px circle
+
+                    inversionCircle.style.left = circleLeft + 'px';
+                    inversionCircle.style.top = circleTop + 'px';
+                }
+            }
+        }
+
+        createStraightWire(fromElement, toElement, wireId, direction) {
+            const wire = document.getElementById(wireId);
+
+            // Get actual computed positions
+            const fromRect = fromElement.getBoundingClientRect();
+            const toRect = toElement.getBoundingClientRect();
+            const container = fromElement.closest('.simulator');
+            const containerRect = container.getBoundingClientRect();
+
+            // Convert to relative positions within the container
+            const fromLeft = fromRect.left - containerRect.left;
+            const fromTop = fromRect.top - containerRect.top;
+            const toLeft = toRect.left - containerRect.left;
+            const toTop = toRect.top - containerRect.top;
+
+            if (direction === 'output') {
+                // Output wire: from gate to output element
+                let startX = toLeft;
+                if (this.gateType === 'NOT') {
+                    startX += 16; // Add space for the inversion circle
+                }
+                const startY = toTop + (toRect.height / 2);
+                const endX = fromLeft;
+                const wireWidth = endX - startX;
+
+                wire.style.left = startX + 'px';
+                wire.style.top = (startY - 1) + 'px';
+                wire.style.width = Math.abs(wireWidth) + 'px';
+            } else {
+                // Input wires: from input elements to gate
+                const startX = fromLeft + fromRect.width;
+                const startY = fromTop + (fromRect.height / 2);
+                const endX = toLeft;
+                const wireWidth = endX - startX;
+
+                wire.style.left = startX + 'px';
+                wire.style.top = (startY - 1) + 'px';
+                wire.style.width = Math.abs(wireWidth) + 'px';
+            }
+        }
+    }
+
+    // Create multiple simulators
+    document.addEventListener('DOMContentLoaded', function() {
+        // Create OR gate
+        new LogicGateSimulator('simulators-container', 'OR', 'Schaltung  1');
+
+        // Create XOR gate
+        new LogicGateSimulator('simulators-container', 'XOR', 'Schaltung 2');
+
+        // Create AND gate
+        new LogicGateSimulator('simulators-container', 'AND', 'Schaltung 3');
+
+        // Create NOT gate (single input)
+        new LogicGateSimulator('simulators-container', 'NOT', 'Schaltung 4');
+
+        // Create NAND gate
+        //new LogicGateSimulator('simulators-container', 'NAND', 'Schaltung 5');
+    });
+</script>
+</body>
+</html>
